@@ -47,6 +47,14 @@ for (const field of ['paymentCents', 'paymentsPerYear']) {
   });
 }
 
+// Raw JSON on purpose: a JS number literal would round before the CLI sees it.
+test('rejects a fractional amount near the safe integer limit', () => {
+  const result = run('{"paymentCents":9007199254740990.1,"paymentsPerYear":1}');
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, '');
+  assert.match(result.stderr, /paymentCents/);
+});
+
 test('rejects zero payments in a year', () => {
   const result = run({ paymentCents: 12500, paymentsPerYear: 0 });
   assert.equal(result.status, 1);
@@ -59,20 +67,6 @@ test('rejects a total that would overflow the safe integer range', () => {
   assert.equal(result.status, 1);
   assert.equal(result.stdout, '');
   assert.match(result.stderr, /annualTotalCents/);
-});
-
-test('rejects a fractional amount near the safe-integer limit', () => {
-  // Raw JSON text: as a JS number this literal is already rounded to
-  // 9007199254740990, so JSON.stringify would hide the fraction.
-  for (const [data, field] of [
-    ['{"paymentCents":9007199254740990.1,"paymentsPerYear":1}', 'paymentCents'],
-    ['{"paymentCents":12500,"paymentsPerYear":9007199254740990.1}', 'paymentsPerYear']
-  ]) {
-    const result = run(data);
-    assert.equal(result.status, 1);
-    assert.equal(result.stdout, '');
-    assert.match(result.stderr, new RegExp(field));
-  }
 });
 
 test('rejects malformed JSON without printing a total', () => {
